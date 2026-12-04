@@ -3,15 +3,26 @@ document.addEventListener("DOMContentLoaded", () => {
   const activitySelect = document.getElementById("activity");
   const signupForm = document.getElementById("signup-form");
   const messageDiv = document.getElementById("message");
+  let activitiesRequestId = 0;
 
   // Function to fetch activities from API
   async function fetchActivities() {
+    const requestId = ++activitiesRequestId;
+
     try {
       const response = await fetch("/activities", { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error(`Failed to fetch activities: ${response.status}`);
+      }
+
       const activities = await response.json();
+      if (requestId !== activitiesRequestId) {
+        return;
+      }
 
       // Clear loading message
       activitiesList.innerHTML = "";
+      const selectedActivity = activitySelect.value;
       while (activitySelect.options.length > 1) {
         activitySelect.remove(1);
       }
@@ -109,7 +120,12 @@ document.addEventListener("DOMContentLoaded", () => {
         option.textContent = name;
         activitySelect.appendChild(option);
       });
+      activitySelect.value = selectedActivity;
     } catch (error) {
+      if (requestId !== activitiesRequestId) {
+        return;
+      }
+
       activitiesList.innerHTML = "<p>Failed to load activities. Please try again later.</p>";
       console.error("Error fetching activities:", error);
     }
@@ -158,4 +174,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Initialize app
   fetchActivities();
+  window.setInterval(() => {
+    if (!document.hidden) {
+      fetchActivities();
+    }
+  }, 5000);
 });
